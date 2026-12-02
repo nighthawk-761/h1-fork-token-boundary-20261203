@@ -5,7 +5,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    environment: h1-branch-only
+    environment: 'h1-branch-only '
     steps:
       - name: Check synthetic secret presence without printing value
         env:
