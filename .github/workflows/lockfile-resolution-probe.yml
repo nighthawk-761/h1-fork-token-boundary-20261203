@@ -1,0 +1,9 @@
+name: H1 lockfile resolution probe
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: nighthawk-761/h1-fork-token-boundary-20261203/.github/actions/h1-echo@h1-lock-lab

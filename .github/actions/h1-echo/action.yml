@@ -1,0 +1,7 @@
+name: H1 synthetic lock marker
+description: Prints a harmless marker for owned lockfile controls
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo H1_LOCK_MARKER=A
