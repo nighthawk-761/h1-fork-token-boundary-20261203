@@ -1,0 +1,25 @@
+name: H1 results scope source
+on: workflow_dispatch
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Print run backend IDs
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = process.env.ACTIONS_RUNTIME_TOKEN;
+            const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+            const scope = claims.scp.split(' ').find(s => s.startsWith('Actions.Results:'));
+            if (!scope) throw Error('Missing Actions.Results scope');
+            const [, runId, jobId] = scope.split(':');
+            console.log(`H1_RESULTS_SOURCE_RUN_ID=${runId}`);
+            console.log(`H1_RESULTS_SOURCE_JOB_ID=${jobId}`);
+      - name: Make synthetic artifact
+        run: printf 'H1_RESULTS_SCOPE_SYNTHETIC_20261203\n' > h1-synthetic.txt
+      - name: Upload synthetic artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: h1-results-synthetic
+          path: h1-synthetic.txt
+          retention-days: 1
