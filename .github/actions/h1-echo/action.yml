@@ -4,4 +4,4 @@ runs:
   using: composite
   steps:
     - shell: bash
-      run: echo H1_LOCK_MARKER=A
+      run: echo H1_LOCK_MARKER=B
