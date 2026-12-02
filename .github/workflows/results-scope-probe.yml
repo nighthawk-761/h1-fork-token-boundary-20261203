@@ -1,0 +1,36 @@
+name: H1 results scope fork probe
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check cross-run artifact metadata access
+        uses: actions/github-script@v8
+        env:
+          H1_TARGET_RUN_ID: ${{ vars.H1_TARGET_RUN_BACKEND_ID }}
+          H1_TARGET_JOB_ID: ${{ vars.H1_TARGET_JOB_BACKEND_ID }}
+        with:
+          script: |
+            const token = process.env.ACTIONS_RUNTIME_TOKEN;
+            const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+            const scope = claims.scp.split(' ').find(s => s.startsWith('Actions.Results:'));
+            if (!scope) throw Error('Missing Actions.Results scope');
+            const [, ownRunId, ownJobId] = scope.split(':');
+            const endpoint = new URL('/twirp/github.actions.results.api.v1.ArtifactService/ListArtifacts', process.env.ACTIONS_RESULTS_URL);
+            for (const [label, runId, jobId] of [
+              ['own', ownRunId, ownJobId],
+              ['cross-run', process.env.H1_TARGET_RUN_ID, process.env.H1_TARGET_JOB_ID],
+            ]) {
+              if (!runId || !jobId) throw Error(`Missing ${label} target ID`);
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
+                body: JSON.stringify({workflowRunBackendId: runId, workflowJobRunBackendId: jobId}),
+              });
+              const body = await res.json();
+              console.log(`H1_RESULTS_${label.toUpperCase().replace('-', '_')}_HTTP=${res.status}`);
+              console.log(`H1_RESULTS_${label.toUpperCase().replace('-', '_')}_COUNT=${body.artifacts?.length ?? 'none'}`);
+              console.log(`H1_RESULTS_${label.toUpperCase().replace('-', '_')}_CODE=${body.code ?? 'none'}`);
+            }
