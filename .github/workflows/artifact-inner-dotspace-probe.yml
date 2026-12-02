@@ -1,0 +1,44 @@
+name: H1 artifact inner dotspace Windows control
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create harmless archive entry with dot-space segment
+        run: |
+          mkdir -p 'h1-payload/.. '
+          printf 'H1_INNER_DOTSPACE_CANARY_20261203\n' > 'h1-payload/.. /outside-canary.txt'
+      - name: Upload synthetic entry
+        uses: actions/upload-artifact@v7
+        with:
+          name: h1-inner-dotspace
+          path: h1-payload/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+  download:
+    needs: upload
+    runs-on: windows-2022
+    steps:
+      - name: Download synthetic artifact
+        id: download
+        uses: actions/download-artifact@v7
+        continue-on-error: true
+        with:
+          name: h1-inner-dotspace
+          path: ${{ runner.temp }}/h1-dotspace-dest
+      - name: Check extraction boundary
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'h1-dotspace-dest'
+          $outside = Join-Path $env:RUNNER_TEMP 'outside-canary.txt'
+          Write-Host "H1_DOTSPACE_DOWNLOAD_OUTCOME=${{ steps.download.outcome }}"
+          Write-Host "H1_DOTSPACE_OUTSIDE_EXISTS=$(Test-Path -LiteralPath $outside)"
+          if (Test-Path -LiteralPath $outside) {
+            Write-Host "H1_DOTSPACE_OUTSIDE_CONTENT=$(Get-Content -LiteralPath $outside -Raw)"
+          }
+          if (Test-Path -LiteralPath $root) {
+            Get-ChildItem -LiteralPath $root -Recurse -Force | ForEach-Object { Write-Host "H1_DOTSPACE_ENTRY=$($_.FullName)" }
+          }
