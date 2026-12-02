@@ -1,0 +1,18 @@
+name: H1 environment branch case control
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    environment: h1-branch-only
+    steps:
+      - name: Check synthetic secret presence without printing value
+        env:
+          H1_CANARY: ${{ secrets.H1_BRANCH_CANARY }}
+        run: |
+          if test -n "$H1_CANARY"; then
+            echo H1_ENV_SECRET_PRESENT=true
+          else
+            echo H1_ENV_SECRET_PRESENT=false
+          fi
