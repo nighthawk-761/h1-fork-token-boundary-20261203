@@ -24,6 +24,8 @@ jobs:
               ['own_list', 'ListArtifacts', {workflowRunBackendId: ownRunId, workflowJobRunBackendId: ownJobId}],
               ['cross_repo_list', 'ListArtifacts', {workflowRunBackendId: process.env.H1_TARGET_RUN_ID, workflowJobRunBackendId: process.env.H1_TARGET_JOB_ID}],
               ['cross_repo_delete', 'DeleteArtifact', {workflowRunBackendId: process.env.H1_TARGET_RUN_ID, workflowJobRunBackendId: process.env.H1_TARGET_JOB_ID, name: 'h1-results-synthetic'}],
+              ['own_ids_target_name_delete', 'DeleteArtifact', {workflowRunBackendId: ownRunId, workflowJobRunBackendId: ownJobId, name: 'h1-results-synthetic'}],
+              ['cross_run_create', 'CreateArtifact', {workflowRunBackendId: process.env.H1_TARGET_RUN_ID, workflowJobRunBackendId: process.env.H1_TARGET_JOB_ID, name: 'h1-results-cross-run-create', version: 7, mimeType: 'application/zip'}],
             ]) {
               const endpoint = new URL(`/twirp/github.actions.results.api.v1.ArtifactService/${method}`, service);
               const res = await fetch(endpoint, {
