@@ -1,0 +1,20 @@
+name: H1 cross repo token isolation control
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check same-owner private repository isolation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --output /tmp/h1-cross-repo-result --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            --header 'X-GitHub-Api-Version: 2026-03-10' \
+            'https://api.github.com/repos/nighthawk-761/h1-pr-private-auth-lab-20261203-01/contents/h1-private-marker.txt')
+          echo "H1_CROSS_REPO_PRIVATE_READ_HTTP=$status"
+          test "$status" = 404
