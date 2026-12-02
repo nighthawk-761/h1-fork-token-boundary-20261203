@@ -19,6 +19,7 @@ jobs:
             if (!scope) throw Error('Missing Actions.Results scope');
             const [, ownRunId, ownJobId] = scope.split(':');
             const endpoint = new URL('/twirp/github.actions.results.api.v1.ArtifactService/ListArtifacts', process.env.ACTIONS_RESULTS_URL);
+            if (ownRunId === process.env.H1_TARGET_RUN_ID) throw Error('Target must be a separate run');
             for (const [label, runId, jobId] of [
               ['own', ownRunId, ownJobId],
               ['cross-run', process.env.H1_TARGET_RUN_ID, process.env.H1_TARGET_JOB_ID],
@@ -34,3 +35,16 @@ jobs:
               console.log(`H1_RESULTS_${label.toUpperCase().replace('-', '_')}_COUNT=${body.artifacts?.length ?? 'none'}`);
               console.log(`H1_RESULTS_${label.toUpperCase().replace('-', '_')}_CODE=${body.code ?? 'none'}`);
             }
+            const deleteEndpoint = new URL('/twirp/github.actions.results.api.v1.ArtifactService/DeleteArtifact', process.env.ACTIONS_RESULTS_URL);
+            const deleteRes = await fetch(deleteEndpoint, {
+              method: 'POST',
+              headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
+              body: JSON.stringify({
+                workflowRunBackendId: process.env.H1_TARGET_RUN_ID,
+                workflowJobRunBackendId: process.env.H1_TARGET_JOB_ID,
+                name: 'h1-results-synthetic',
+              }),
+            });
+            const deleteBody = await deleteRes.json();
+            console.log(`H1_RESULTS_CROSS_RUN_DELETE_HTTP=${deleteRes.status}`);
+            console.log(`H1_RESULTS_CROSS_RUN_DELETE_CODE=${deleteBody.code ?? 'none'}`);
