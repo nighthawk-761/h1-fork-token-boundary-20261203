@@ -1,0 +1,38 @@
+name: H1 results scope same repo probe
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check cross-run artifact metadata and deletion boundary
+        uses: actions/github-script@v8
+        env:
+          H1_TARGET_RUN_ID: ${{ vars.H1_TARGET_RUN_BACKEND_ID }}
+          H1_TARGET_JOB_ID: ${{ vars.H1_TARGET_JOB_BACKEND_ID }}
+        with:
+          script: |
+            const token = process.env.ACTIONS_RUNTIME_TOKEN;
+            const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+            const scope = claims.scp.split(' ').find(s => s.startsWith('Actions.Results:'));
+            if (!scope) throw Error('Missing Actions.Results scope');
+            const [, ownRunId, ownJobId] = scope.split(':');
+            if (ownRunId === process.env.H1_TARGET_RUN_ID) throw Error('Target must be a separate run');
+            const service = process.env.ACTIONS_RESULTS_URL;
+            for (const [label, method, payload] of [
+              ['own_list', 'ListArtifacts', {workflowRunBackendId: ownRunId, workflowJobRunBackendId: ownJobId}],
+              ['cross_repo_list', 'ListArtifacts', {workflowRunBackendId: process.env.H1_TARGET_RUN_ID, workflowJobRunBackendId: process.env.H1_TARGET_JOB_ID}],
+              ['cross_repo_delete', 'DeleteArtifact', {workflowRunBackendId: process.env.H1_TARGET_RUN_ID, workflowJobRunBackendId: process.env.H1_TARGET_JOB_ID, name: 'h1-results-synthetic'}],
+            ]) {
+              const endpoint = new URL(`/twirp/github.actions.results.api.v1.ArtifactService/${method}`, service);
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
+                body: JSON.stringify(payload),
+              });
+              const body = await res.json();
+              console.log(`H1_RESULTS_${label.toUpperCase()}_HTTP=${res.status}`);
+              console.log(`H1_RESULTS_${label.toUpperCase()}_COUNT=${body.artifacts?.length ?? 'none'}`);
+              console.log(`H1_RESULTS_${label.toUpperCase()}_CODE=${body.code ?? 'none'}`);
+            }
